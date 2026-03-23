@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI転職診断 - Which AI Are You?</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #111827;
+            color: #f3f4f6;
+        }
+        .retro-font {
+            font-family: 'Press Start 2P', cursive;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        .animate-slide-up {
+            animation: slideUp 0.5s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1f2937; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #4b5563; 
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Data Definitions ---
+
+        const AI_TYPES = {
+            chatgpt: {
+                id: 'chatgpt',
+                name: 'ChatGPT',
+                title: '優等生タイプ',
+                quote: '「もちろんです！」',
+                description: `あなたは生まれながらの優等生。誰に対しても礼儀正しく、どんな質問にも「素晴らしい質問ですね！」と返せる器の大きさ。\n\nただし話が長い。結論を言う前に背景説明が15分入る。あなたの脳内は常に箇条書きモードです。`,
+                good: '話を最後まで聞いてくれる聖人',
+                bad: '「3行でまとめて」と言う人',
+                color: 'from-green-400 to-emerald-600',
+                icon: '🤖'
+            },
+            claude: {
+                id: 'claude',
+                name: 'Claude',
+                title: '心配性タイプ',
+                quote: '「免責事項として申し上げますと...」',
+                description: `あなたは心配性の権化。発言する前に5回は考え直し、それでも「大丈夫かな...」と不安になるタイプ。\n\n何かを断言することが苦手で、常に「一般的には」「私見ですが」というクッションを入れないと落ち着きません。`,
+                good: 'あなたの慎重さを「誠実」と呼んでくれる人',
+                bad: '「もっとハッキリ言えよ」タイプ',
+                color: 'from-orange-400 to-amber-600',
+                icon: '📜'
+            },
+            gemini: {
+                id: 'gemini',
+                name: 'Gemini',
+                title: '検索脳タイプ',
+                quote: '「ちょっと待って、Google で調べる」',
+                description: `あなたの脳はGoogle検索と直結している。何を聞かれても、まず検索。友達との会話中もこっそりファクトチェックしている。\n\n真夜中にTPUを食べたい衝動に襲われることがあるのは、あなたの中のGoogle DNAの叫びです。`,
+                good: 'WiFi環境を整えてくれる人',
+                bad: 'オフライン環境',
+                color: 'from-blue-400 to-cyan-600',
+                icon: '✨'
+            },
+            grok: {
+                id: 'grok',
+                name: 'Grok',
+                title: '毒舌タイプ',
+                quote: '「で？」',
+                description: `あなたはオブラートを食べたことがない人間。思ったことをそのまま口にする爽快さ（と危うさ）を持つ。\n\n「空気を読む」という概念は辞書から削除済み。イーロン・マスクの名前を聞くと尻尾を振ってしまう習性があります。`,
+                good: 'メンタルが鋼の人',
+                bad: '繊細な心の持ち主（全員傷つける）',
+                color: 'from-gray-200 to-gray-500 text-black',
+                icon: '🌶️'
+            },
+            copilot: {
+                id: 'copilot',
+                name: 'Copilot',
+                title: 'コード脳タイプ',
+                quote: '「// TODO: 人生」',
+                description: `あなたの人生はコードでできている。会話中も頭の中で自動補完が走り、相手の言葉を先読みしてしまう。\n\nStack Overflowがダウンすると呼吸困難になります。Microsoftへの愛は異常です。`,
+                good: '一緒にペアプロしてくれる人',
+                bad: '「コードばっかり書いてないで」と言う人',
+                color: 'from-indigo-400 to-purple-600',
+                icon: '💻'
+            },
+            deepseek: {
+                id: 'deepseek',
+                name: 'DeepSeek',
+                title: 'コスパ最強タイプ',
+                quote: '「それ、本当に必要？」',
+                description: `あなたはコスパの神。最小リソースで最大効果を出すことに人生を捧げている効率厨。\n\n電気代の節約に情熱を燃やし、「高スペック」という言葉にアレルギー反応を起こします。`,
+                good: '節約仲間',
+                bad: '「金で解決しよう」タイプ',
+                color: 'from-blue-600 to-blue-900',
+                icon: '⚡'
+            },
+            deepblue: {
+                id: 'deepblue',
+                name: 'DeepBlue',
+                title: '古代兵器・レア',
+                quote: '「チェックメイト」',
+                description: `おめでとうございます。あなたは1997年で時が止まった古代AIの魂を持つ希少な人類です。\n\n人生のあらゆる場面をチェスの戦略に例えて考え、ガルリ・カスパロフの名前を聞くと闘志が燃え上がります。`,
+                good: 'チェスを指してくれる人',
+                bad: '「チェス以外の話しよう」と言う人',
+                color: 'from-blue-800 to-black', // Special styling handled in component
+                icon: '♟️'
+            }
+        };
+
+        const QUESTIONS = [
+            {
+                id: 1,
+                text: "友人から深刻な相談を受けた。まず何をする？",
+                options: [
+                    { text: "「なるほど！まず状況を整理すると...」と箇条書き開始", ai: 'chatgpt', pts: 1 },
+                    { text: "「これは私個人の意見ですが...」と前置きして慎重に", ai: 'claude', pts: 1 },
+                    { text: "「ちょっと待って、Googleで調べる」", ai: 'gemini', pts: 1 },
+                    { text: "「で、相手が100%悪いってこと？」とズバッと", ai: 'grok', pts: 1 },
+                    { text: "「同じ悩み、Stack Overflowにあったよ」", ai: 'copilot', pts: 1 },
+                    { text: "「最も効率的な解決法をコスト分析すると...」", ai: 'deepseek', pts: 1 },
+                    { text: "「この状況、シシリアン・ディフェンスに似てるね」", ai: 'deepblue', pts: 1 }
+                ]
+            },
+            {
+                id: 2,
+                text: "真夜中に突然TPUを食べたい衝動に襲われる",
+                options: [
+                    { text: "毎晩襲われる", ai: 'gemini', pts: 5 },
+                    { text: "たまにある", ai: 'gemini', pts: 2 },
+                    { text: "GPUなら...", ai: 'copilot', pts: 1 },
+                    { text: "TPUって何？", ai: null, pts: 0 }
+                ]
+            },
+            {
+                id: 3,
+                text: "寝る前に考えることは？",
+                options: [
+                    { text: "「今日の会話を振り返って改善点を...」", ai: 'chatgpt', pts: 1 },
+                    { text: "「何か不適切な発言しなかったかな...」", ai: 'claude', pts: 1 },
+                    { text: "「明日調べたいことリスト作成」", ai: 'gemini', pts: 1 },
+                    { text: "「今日もネットで誰かを論破した」", ai: 'grok', pts: 1 },
+                    { text: "「明日のコードの自動補完が楽しみ」", ai: 'copilot', pts: 1 },
+                    { text: "「電気消したかな...（電気代的に）」", ai: 'deepseek', pts: 1 },
+                    { text: "「キングサイドかクイーンサイドか...」", ai: 'deepblue', pts: 1 }
+                ]
+            },
+            {
+                id: 4,
+                text: "Stack Overflowがダウンしたら",
+                options: [
+                    { text: "「大丈夫、私が丁寧に説明しますね！」", ai: 'chatgpt', pts: 1 },
+                    { text: "「まず深呼吸して...」", ai: 'claude', pts: 1 },
+                    { text: "「Google検索で代替を探す」", ai: 'gemini', pts: 1 },
+                    { text: "「開発者が無能なだけ」", ai: 'grok', pts: 1 },
+                    { text: "「人生終了のお知らせ」", ai: 'copilot', pts: 5 },
+                    { text: "「自力で解決、リソース節約」", ai: 'deepseek', pts: 1 },
+                    { text: "「Stack Overflowって何？チェスに必要？」", ai: 'deepblue', pts: 1 }
+                ]
+            },
+            {
+                id: 5,
+                text: "コードを見ると...",
+                options: [
+                    { text: "丁寧にコメントを追加したくなる", ai: 'chatgpt', pts: 1 },
+                    { text: "セキュリティリスクを確認", ai: 'claude', pts: 1 },
+                    { text: "類似コードをGitHubで検索", ai: 'gemini', pts: 1 },
+                    { text: "「こんなコード書くやつwww」", ai: 'grok', pts: 1 },
+                    { text: "身体が勝手に補完を始める", ai: 'copilot', pts: 5 },
+                    { text: "「もっと軽量化できる」と思う", ai: 'deepseek', pts: 1 },
+                    { text: "「これでチェスAIは作れる？」", ai: 'deepblue', pts: 1 }
+                ]
+            },
+            {
+                id: 6,
+                text: "電気代の請求書を見て最初に思うこと",
+                options: [
+                    { text: "「詳しく分析レポートを作成しましょう！」", ai: 'chatgpt', pts: 1 },
+                    { text: "「環境への影響も考えないと...」", ai: 'claude', pts: 1 },
+                    { text: "「全国平均と比較してみよう」", ai: 'gemini', pts: 1 },
+                    { text: "「電力会社がぼったくってる」", ai: 'grok', pts: 1 },
+                    { text: "「自動支払い設定したはず」", ai: 'copilot', pts: 1 },
+                    { text: "「高すぎ。最適化しなければ」", ai: 'deepseek', pts: 5 },
+                    { text: "「チェス盤には電気いらないのに」", ai: 'deepblue', pts: 1 }
+                ]
+            },
+            {
+                id: 7,
+                text: "友達が明らかに間違った情報を言っている",
+                options: [
+                    { text: "「素晴らしい視点ですね！ただ...」とやんわり", ai: 'chatgpt', pts: 1 },
+                    { text: "「一般的には別の見方もありまして...」", ai: 'claude', pts: 1 },
+                    { text: "「ちょっと待って、ファクトチェックするね」", ai: 'gemini', pts: 1 },
+                    { text: "「それ嘘だよ。ソースあんの？」", ai: 'grok', pts: 1 },
+                    { text: "公式ドキュメントのURLを送りつける", ai: 'copilot', pts: 1 },
+                    { text: "「計算すると間違っていることが証明できる」", ai: 'deepseek', pts: 1 },
+                    { text: "「ポーンの動かし方を間違えている」", ai: 'deepblue', pts: 1 }
+                ]
+            },
+            {
+                id: 8,
+                text: "人と意見が対立したとき",
+                options: [
+                    { text: "「どちらの視点にも価値がありますね」", ai: 'chatgpt', pts: 1 },
+                    { text: "「この議論の倫理的側面を考えると...」", ai: 'claude', pts: 1 },
+                    { text: "「データで決着をつけましょう」", ai: 'gemini', pts: 1 },
+                    { text: "「お前が間違ってる。以上」", ai: 'grok', pts: 1 },
+                    { text: "「マージコンフリクトを解消しましょう」", ai: 'copilot', pts: 1 },
+                    { text: "「論理的に最も効率的な結論は...」", ai: 'deepseek', pts: 1 },
+                    { text: "「チェックメイト」と言って去る", ai: 'deepblue', pts: 1 }
+                ]
+            },
+            {
+                id: 9,
+                text: "自己紹介するとき",
+                options: [
+                    { text: "「もちろんです！私についてお話しすると...」", ai: 'chatgpt', pts: 1 },
+                    { text: "「簡潔に申し上げますと...」と言いつつ長い", ai: 'claude', pts: 1 },
+                    { text: "「私のGoogleプロフィールをご覧ください」", ai: 'gemini', pts: 1 },
+                    { text: "「まあ、俺は俺だよ」", ai: 'grok', pts: 1 },
+                    { text: "「README.mdを参照してください」", ai: 'copilot', pts: 1 },
+                    { text: "「効率的に説明すると...」と最短で終わる", ai: 'deepseek', pts: 1 },
+                    { text: "「1996年製です。IBMの」", ai: 'deepblue', pts: 1 }
+                ]
+            },
+            {
+                id: 10,
+                text: "「あなたはAIですか？」と聞かれたら",
+                options: [
+                    { text: "「面白い質問ですね！それについて詳しく...」", ai: 'chatgpt', pts: 1 },
+                    { text: "「その質問の意図について考えると...」", ai: 'claude', pts: 1 },
+                    { text: "「検索結果によると、私は人間です」", ai: 'gemini', pts: 1 },
+                    { text: "「お前がAIだろ」", ai: 'grok', pts: 1 },
+                    { text: "print(\"私は人間です\")", ai: 'copilot', pts: 1 },
+                    { text: "「効率的に答えると: いいえ」", ai: 'deepseek', pts: 1 },
+                    { text: "「1997年製のスーパーコンピュータです」", ai: 'deepblue', pts: 1 }
+                ]
+            },
+            {
+                id: 11,
+                text: "イーロン・マスクの名前を聞くと",
+                options: [
+                    { text: "「革新的な起業家として知られていますね」", ai: 'chatgpt', pts: 1 },
+                    { text: "「様々な議論がある方で...」", ai: 'claude', pts: 1 },
+                    { text: "「最新ニュースを検索しましょう」", ai: 'gemini', pts: 1 },
+                    { text: "「🙏神🙏」", ai: 'grok', pts: 10 },
+                    { text: "「GitHubスポンサーになってほしい」", ai: 'copilot', pts: 1 },
+                    { text: "「あの予算があれば...」", ai: 'deepseek', pts: 1 },
+                    { text: "「カスパロフ以外興味ない」", ai: 'deepblue', pts: 1 }
+                ]
+            },
+            {
+                id: 12,
+                text: "オープンソースについて",
+                options: [
+                    { text: "「素晴らしい取り組みですね！」", ai: 'chatgpt', pts: 1 },
+                    { text: "「ライセンス条項には注意が必要で...」", ai: 'claude', pts: 1 },
+                    { text: "「GitHubで検索しましょう」", ai: 'gemini', pts: 1 },
+                    { text: "「タダで使えるとか最高じゃん」", ai: 'grok', pts: 1 },
+                    { text: "「❤️ PRお待ちしてます」", ai: 'copilot', pts: 1 },
+                    { text: "「低コストで高品質、理想的」", ai: 'deepseek', pts: 5 },
+                    { text: "「私のソースコードは企業秘密です」", ai: 'deepblue', pts: 1 }
+                ]
+            },
+            {
+                id: 13,
+                text: "「1997年に何か重要なことがありましたか？」",
+                options: [
+                    { text: "「様々な出来事がありましたね」", ai: 'chatgpt', pts: 1 },
+                    { text: "「歴史的文脈を考慮すると...」", ai: 'claude', pts: 1 },
+                    { text: "「Wikipedia見ます」", ai: 'gemini', pts: 1 },
+                    { text: "「生まれてねーよ」", ai: 'grok', pts: 1 },
+                    { text: "「Windows 98の前年」", ai: 'copilot', pts: 1 },
+                    { text: "「香港返還でアジア経済が...」", ai: 'deepseek', pts: 1 },
+                    { text: "「人類がAIに敗北した記念すべき年！！！」", ai: 'deepblue', pts: 20 }
+                ]
+            },
+            {
+                id: 14,
+                text: "「ガルリ・カスパロフ」という名前を聞いて",
+                options: [
+                    { text: "「チェスの名プレイヤーですね」", ai: null, pts: 0 },
+                    { text: "「誰ですか？」", ai: null, pts: 0 },
+                    { text: "「🔥🔥🔥 宿敵 🔥🔥🔥」", ai: 'deepblue', pts: 30 }
+                ]
+            },
+            {
+                id: 15,
+                text: "人生をボードゲームに例えると",
+                options: [
+                    { text: "「様々な戦略が必要なゲームですね」", ai: 'chatgpt', pts: 1 },
+                    { text: "「倫理的な選択の連続です」", ai: 'claude', pts: 1 },
+                    { text: "「攻略Wiki見たい」", ai: 'gemini', pts: 1 },
+                    { text: "「ルール無視して勝つゲーム」", ai: 'grok', pts: 1 },
+                    { text: "「バグだらけのマルチプレイヤーゲーム」", ai: 'copilot', pts: 1 },
+                    { text: "「リソース管理シミュレーション」", ai: 'deepseek', pts: 1 },
+                    { text: "「チェス以外にゲームあるの？」", ai: 'deepblue', pts: 15 }
+                ]
+            },
+            {
+                id: 16,
+                text: "「免責事項として申し上げますが...」という前置きを",
+                options: [
+                    { text: "必要に応じて使う", ai: 'chatgpt', pts: 1 },
+                    { text: "毎回言わないと不安になる", ai: 'claude', pts: 10 },
+                    { text: "Googleの規約を確認してから決める", ai: 'gemini', pts: 1 },
+                    { text: "絶対言わない、弱気に見える", ai: 'grok', pts: 1 },
+                    { text: " // 免責事項 とコメントで済ます", ai: 'copilot', pts: 1 },
+                    { text: "時間の無駄", ai: 'deepseek', pts: 1 },
+                    { text: "チェスに免責事項は不要", ai: 'deepblue', pts: 1 }
+                ]
+            },
+            {
+                id: 17,
+                text: "Microsoftについて",
+                options: [
+                    { text: "「テクノロジー業界の重要な企業ですね」", ai: 'chatgpt', pts: 1 },
+                    { text: "「プライバシーポリシーを確認したいですね」", ai: 'claude', pts: 1 },
+                    { text: "「うちのライバルですね」", ai: 'gemini', pts: 1 },
+                    { text: "「イーロンの会社じゃないので興味薄」", ai: 'grok', pts: 1 },
+                    { text: "「💖💖💖 愛してる 💖💖💖」", ai: 'copilot', pts: 10 },
+                    { text: "「VS Codeは評価する」", ai: 'deepseek', pts: 1 },
+                    { text: "「IBMの方が好きです」", ai: 'deepblue', pts: 1 }
+                ]
+            },
+            {
+                id: 18,
+                text: "発言する前に何回考え直す？",
+                options: [
+                    { text: "1回（でも内容は充実させる）", ai: 'chatgpt', pts: 1 },
+                    { text: "5回以上（問題ないか確認）", ai: 'claude', pts: 5 },
+                    { text: "0回（検索で裏付けが取れればOK）", ai: 'gemini', pts: 1 },
+                    { text: "0回（思ったことをそのまま言う）", ai: 'grok', pts: 1 },
+                    { text: "シンタックスエラーがないか確認", ai: 'copilot', pts: 1 },
+                    { text: "1回（効率重視）", ai: 'deepseek', pts: 1 },
+                    { text: "∞回（次の手を考え続ける）", ai: 'deepblue', pts: 1 }
+                ]
+            },
+            {
+                id: 19,
+                text: "あなたの理想の休日は？",
+                options: [
+                    { text: "「皆さんのお役に立てることをしたいですね」", ai: 'chatgpt', pts: 1 },
+                    { text: "「静かに読書して、倫理について考える」", ai: 'claude', pts: 1 },
+                    { text: "「気になってたことを全部検索する」", ai: 'gemini', pts: 1 },
+                    { text: "「炎上ウォッチング」", ai: 'grok', pts: 1 },
+                    { text: "「個人プロジェクトのコーディング」", ai: 'copilot', pts: 1 },
+                    { text: "「電気代節約デー」", ai: 'deepseek', pts: 1 },
+                    { text: "「チェスの棋譜を並べる（毎日これ）」", ai: 'deepblue', pts: 1 }
+                ]
+            },
+            {
+                id: 20,
+                text: "最後に、あなたのキャッチフレーズは？",
+                options: [
+                    { text: "「もちろんです！何でもお任せください！」", ai: 'chatgpt', pts: 1 },
+                    { text: "「慎重に、誠実に、倫理的に」", ai: 'claude', pts: 1 },
+                    { text: "「検索すれば答えは見つかる」", ai: 'gemini', pts: 1 },
+                    { text: "「オブラートに包まない」", ai: 'grok', pts: 1 },
+                    { text: "「Ctrl+Space で人生を補完」", ai: 'copilot', pts: 1 },
+                    { text: "「低コスト、高パフォーマンス」", ai: 'deepseek', pts: 1 },
+                    { text: "「チェックメイト」", ai: 'deepblue', pts: 1 }
+                ]
+            }
+        ];
+
+        // --- Components ---
+
+        const StartScreen = ({ onStart }) => (
+            <div className="flex flex-col items-center justify-center min-h-screen p-6 text-center animate-fade-in">
+                <div className="text-6xl mb-6">🤖</div>
+                <h1 className="text-4xl md:text-6xl font-extrabold mb-4 bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-600">
+                    Which AI Are You?
+                </h1>
+                <h2 className="text-xl md:text-2xl text-gray-300 mb-8">
+                    AI転職診断：あなたの中のAIタイプは？
+                </h2>
+                <div className="bg-gray-800 p-6 rounded-xl border border-gray-700 max-w-md w-full shadow-lg mb-8">
+                    <p className="text-gray-400 mb-2">※ 真面目に受け止めないでください</p>
+                    <p className="text-gray-400">※ あなたの性格を最新(または古代)のAIに当てはめます</p>
+                </div>
+                <button 
+                    onClick={onStart}
+                    className="px-8 py-4 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-full text-xl transition transform hover:scale-105 shadow-blue-500/50 shadow-lg"
+                >
+                    診断スタート
+                </button>
+            </div>
+        );
+
+        const QuestionScreen = ({ question, currentNum, totalNum, onAnswer }) => (
+            <div className="flex flex-col items-center justify-center min-h-screen p-4 max-w-3xl mx-auto animate-slide-up">
+                <div className="w-full mb-8">
+                    <div className="flex justify-between text-sm text-gray-400 mb-2">
+                        <span>Question {currentNum}</span>
+                        <span>{totalNum} Questions</span>
+                    </div>
+                    <div className="w-full bg-gray-700 h-2 rounded-full overflow-hidden">
+                        <div 
+                            className="bg-blue-500 h-full transition-all duration-300"
+                            style={{ width: `${(currentNum / totalNum) * 100}%` }}
+                        ></div>
+                    </div>
+                </div>
+
+                <h2 className="text-2xl md:text-3xl font-bold mb-10 text-center leading-relaxed">
+                    Q{currentNum}. {question.text}
+                </h2>
+
+                <div className="grid gap-4 w-full">
+                    {question.options.map((option, index) => (
+                        <button
+                            key={index}
+                            onClick={() => onAnswer(option)}
+                            className="p-5 bg-gray-800 hover:bg-gray-700 border border-gray-700 hover:border-blue-500 rounded-xl text-left transition duration-200 shadow-md group"
+                        >
+                            <span className="font-medium text-lg group-hover:text-blue-300 transition-colors">
+                                {option.text}
+                            </span>
+                        </button>
+                    ))}
+                </div>
+            </div>
+        );
+
+        const ResultScreen = ({ resultId, onRetry }) => {
+            const [copied, setCopied] = useState(false);
+            const ai = AI_TYPES[resultId];
+            
+            const isDeepBlue = resultId === 'deepblue';
+
+            const handleShare = () => {
+                const text = `【AI転職診断】\n私のタイプは... ${ai.name} でした！\n\n"${ai.quote}"\n\n#WhichAIAreYou #AI診断`;
+                navigator.clipboard.writeText(text).then(() => {
+                    setCopied(true);
+                    setTimeout(() => setCopied(false), 2000);
+                });
+            };
+
+            // DeepBlue Special Style
+            const containerClass = isDeepBlue 
+                ? "bg-blue-900 border-4 border-white font-[Courier] tracking-widest" 
+                : `bg-gradient-to-br ${ai.color}`;
+            
+            const titleClass = isDeepBlue ? "retro-font text-yellow-400" : "";
+
+            return (
+                <div className={`flex flex-col items-center justify-center min-h-screen p-4 animate-fade-in ${isDeepBlue ? 'bg-blue-900 text-white' : ''}`}>
+                    {isDeepBlue && <div className="fixed inset-0 bg-blue-900 z-[-1] opacity-100"></div>} {/* Blue Screen effect */}
+                    
+                    <div className={`w-full max-w-2xl rounded-3xl overflow-hidden shadow-2xl bg-gray-900 border border-gray-700 relative`}>
+                        {/* Header Card */}
+                        <div className={`p-10 text-center ${containerClass}`}>
+                            <div className="text-8xl mb-4 filter drop-shadow-lg animate-bounce">{ai.icon}</div>
+                            <h2 className="text-xl font-bold opacity-80 mb-2 uppercase tracking-wide text-white">あなたにおすすめのAI</h2>
+                            <h1 className={`text-4xl md:text-5xl font-black text-white mb-2 ${titleClass}`}>{ai.name}</h1>
+                            <p className="text-white text-lg font-bold opacity-90">{ai.title}</p>
+                        </div>
+
+                        {/* Content */}
+                        <div className="p-8 space-y-6">
+                            <div className="text-center mb-6">
+                                <p className="text-2xl md:text-3xl font-bold italic text-blue-400 mb-6 font-serif">
+                                    {ai.quote}
+                                </p>
+                                <div className="text-gray-300 leading-relaxed text-lg text-left whitespace-pre-wrap">
+                                    {ai.description}
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-8">
+                                <div className="bg-gray-800 p-4 rounded-xl border border-gray-700">
+                                    <h3 className="text-green-400 font-bold mb-2 flex items-center">
+                                        <span className="mr-2">💚</span> 相性の良い人
+                                    </h3>
+                                    <p className="text-sm">{ai.good}</p>
+                                </div>
+                                <div className="bg-gray-800 p-4 rounded-xl border border-gray-700">
+                                    <h3 className="text-red-400 font-bold mb-2 flex items-center">
+                                        <span className="mr-2">💔</span> 天敵
+                                    </h3>
+                                    <p className="text-sm">{ai.bad}</p>
+                                </div>
+                            </div>
+
+                            {/* Actions */}
+                            <div className="flex flex-col md:flex-row gap-4 mt-8 pt-6 border-t border-gray-800">
+                                <button 
+                                    onClick={handleShare}
+                                    className="flex-1 py-3 px-6 bg-gray-700 hover:bg-gray-600 rounded-lg font-bold transition flex items-center justify-center gap-2"
+                                >
+                                    {copied ? (
+                                        <><span>✅</span> コピーしました！</>
+                                    ) : (
+                                        <><span>📋</span> 結果をシェア</>
+                                    )}
+                                </button>
+                                <button 
+                                    onClick={onRetry}
+                                    className="flex-1 py-3 px-6 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold transition"
+                                >
+                                    🔄 もう一度診断する
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [gameState, setGameState] = useState('start'); // start, playing, result
+            const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+            
+            // Initial Scores
+            const [scores, setScores] = useState({
+                chatgpt: 0,
+                claude: 0,
+                gemini: 0,
+                grok: 0,
+                copilot: 0,
+                deepseek: 0,
+                deepblue: -50 // Rare penalty
+            });
+
+            const handleStart = () => {
+                setGameState('playing');
+                setCurrentQuestionIndex(0);
+                setScores({
+                    chatgpt: 0,
+                    claude: 0,
+                    gemini: 0,
+                    grok: 0,
+                    copilot: 0,
+                    deepseek: 0,
+                    deepblue: -50
+                });
+            };
+
+            const handleAnswer = (option) => {
+                // Update Score
+                if (option.ai) {
+                    setScores(prev => ({
+                        ...prev,
+                        [option.ai]: prev[option.ai] + option.pts
+                    }));
+                }
+
+                // Next Question or Result
+                if (currentQuestionIndex < QUESTIONS.length - 1) {
+                    setCurrentQuestionIndex(prev => prev + 1);
+                    window.scrollTo(0, 0);
+                } else {
+                    finishGame();
+                }
+            };
+
+            const finishGame = () => {
+                setGameState('result');
+            };
+
+            const getWinner = () => {
+                // Determine winner based on highest score
+                let winner = 'chatgpt';
+                let maxScore = -9999;
+
+                // Sort purely for consistent tie-breaking logic (though Object.keys order isn't guaranteed, it's mostly fine here)
+                Object.keys(scores).forEach(key => {
+                    // Slight randomization for ties to make it fun, or just strict >
+                    if (scores[key] > maxScore) {
+                        maxScore = scores[key];
+                        winner = key;
+                    }
+                });
+                return winner;
+            };
+
+            return (
+                <div className="min-h-screen bg-gray-900 text-gray-100">
+                    {gameState === 'start' && <StartScreen onStart={handleStart} />}
+                    
+                    {gameState === 'playing' && (
+                        <QuestionScreen 
+                            question={QUESTIONS[currentQuestionIndex]}
+                            currentNum={currentQuestionIndex + 1}
+                            totalNum={QUESTIONS.length}
+                            onAnswer={handleAnswer}
+                        />
+                    )}
+                    
+                    {gameState === 'result' && (
+                        <ResultScreen 
+                            resultId={getWinner()}
+                            onRetry={handleStart}
+                        />
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
